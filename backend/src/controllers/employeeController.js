@@ -93,5 +93,8 @@ export async function dashboardSummary(req, res) {
     AttendanceSession.countDocuments({ checkOut: null }),
     AttendanceSession.distinct('user', { workDate: today }),
   ]);
-  res.json({ date: today, totalEmployees: total, activeEmployees: active, inactiveEmployees: total - active, checkedInNow, presentToday: todaySessions.length });
+  // Who is working right now (open sessions), newest first.
+  const open = await AttendanceSession.find({ checkOut: null }).sort({ checkIn: -1 }).limit(8).populate('user', 'fullName employeeId designation');
+  const workingNow = open.filter((s) => s.user).map((s) => ({ id: s.user._id.toString(), fullName: s.user.fullName, employeeId: s.user.employeeId, designation: s.user.designation, since: s.checkIn }));
+  res.json({ date: today, totalEmployees: total, activeEmployees: active, inactiveEmployees: total - active, checkedInNow, presentToday: todaySessions.length, workingNow });
 }

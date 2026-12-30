@@ -14,7 +14,7 @@ const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD || 'Admin@2027';
 const EMPLOYEE_PASSWORD = process.env.SEED_EMPLOYEE_PASSWORD || 'Employee@2027';
 
 const people = [
-  { employeeId: 'ADM-0001', fullName: 'System Administrator', email: 'admin@hr-demo.test', role: 'admin', department: 'Management', designation: 'HR Administrator', phone: '0112345678', password: ADMIN_PASSWORD },
+  { employeeId: 'ADM-0001', fullName: 'Sanduni Fernando', email: 'admin@hr-demo.test', role: 'admin', department: 'Management', designation: 'HR Administrator', phone: '0112345678', password: ADMIN_PASSWORD },
   { employeeId: 'EMP-0001', fullName: 'Nimal Perera', email: 'nimal@hr-demo.test', role: 'employee', department: 'Operations', designation: 'Dispatch Coordinator', phone: '0771234567', password: EMPLOYEE_PASSWORD },
   { employeeId: 'EMP-0002', fullName: 'Fathima Rizna', email: 'fathima@hr-demo.test', role: 'employee', department: 'Customer Support', designation: 'Support Executive', phone: '0759876543', password: EMPLOYEE_PASSWORD },
 ];
