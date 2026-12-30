@@ -7,7 +7,12 @@ A small web app where an **administrator** manages employee accounts and reviews
 - **Database:** MongoDB (Atlas) with Mongoose
 - **Security:** JWT in an httpOnly cookie, bcrypt password hashing, role-based access, zod validation, helmet, login rate limit
 
-> Live demo: _add the Vercel URL here_ · API: _add the Render URL here_
+Clone the repository and follow the setup instructions below to run the app locally.
+
+```sh
+git clone https://github.com/Asamahamed/hr-attendance-system-new.git
+cd hr-attendance-system-new
+```
 
 ## Test logins (test data only)
 | Role | Email | Password |
