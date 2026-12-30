@@ -12,7 +12,7 @@ A small web app where an **administrator** manages employee accounts and reviews
 ## Test logins (test data only)
 | Role | Email | Password |
 |---|---|---|
-| Admin | `admin@hr-demo.test` | `Admin@2027` |
+| Admin (Sanduni Fernando) | `admin@hr-demo.test` | `Admin@2027` |
 | Employee | `nimal@hr-demo.test` | `Employee@2027` |
 | Employee | `fathima@hr-demo.test` | `Employee@2027` |
 
@@ -23,7 +23,7 @@ The seed script creates these accounts plus about 4 weeks of sample attendance, 
 
 ## Features
 **Admin**
-- Dashboard cards: active employees, checked in now, present today, deactivated.
+- Dashboard: summary cards (active, checked in now, present today, deactivated) and a live **"Checked in now"** list.
 - Employee list with **search by name** and a status filter (active / deactivated).
 - Add an employee:
   - an employee ID (`EMP-0003`, …) and a **temporary password** are generated
@@ -34,10 +34,11 @@ The seed script creates these accounts plus about 4 weeks of sample attendance, 
   - each day's sessions
   - each day's total
   - the month's total hours, days worked and average per day
+  - a **bar chart of hours per day**
   - a **CSV download**
 
 **Employee**
-- **Check in / check out** with one big button. Times come from the server clock.
+- **Check in / check out** with one big button on a card with a live clock. Times come from the server clock.
 - Many sessions per day (for example morning and evening).
 - Today's sessions with a live total, and history by month.
 - Must change the temporary password at first login.
