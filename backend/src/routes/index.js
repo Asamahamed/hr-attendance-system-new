@@ -16,6 +16,7 @@ const loginLimiter = rateLimit({
   limit: config.loginRateLimit,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
+  skipSuccessfulRequests: true, // only failed logins count, so real users are never locked out
   message: { error: { code: 'TOO_MANY_ATTEMPTS', message: 'Too many login attempts. Please wait 15 minutes and try again.' } },
 });
 

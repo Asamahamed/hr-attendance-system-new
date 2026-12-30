@@ -214,14 +214,14 @@ npm test
    - create a free M0 cluster and a database user
    - allow network access from `0.0.0.0/0`
    - copy the connection string
-2. **Render (backend):**
+2. **Render (backend):** the repo has a `render.yaml` Blueprint (Render → New → Blueprint picks it up and asks only for `MONGODB_URI` and `CORS_ORIGINS`; `JWT_SECRET` is generated). Or by hand:
    - New → Web Service → this repo, root directory `backend`
    - build command `npm install`, start command `npm start`
    - add the environment variables: `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, `CORS_ORIGINS` (the Vercel URL)
    - after the first deploy, run `npm run seed` once from the Render shell, or locally with the same `MONGODB_URI`
 3. **Vercel (frontend):**
    - import the repo, root directory `frontend`
-   - add `API_URL` (the Render URL)
+   - add `API_URL` (the Render URL) **before** the first build: the `/api` rewrite is set at build time
    - deploy
 
 The browser only talks to the Vercel site. Next.js forwards `/api/*` to Render, so the login cookie stays first-party.
@@ -236,7 +236,7 @@ Note: Render's free plan sleeps when idle, so the first request after a while ca
   - it isn't sent on cross-site form posts (protects against CSRF)
 - On every request the server re-loads the user. A deactivated user or an old token (after a password change) is refused immediately.
 - The same error message is shown for a wrong email or a wrong password, so nobody can guess which emails exist.
-- Logins are rate-limited (10 tries per 15 minutes per IP).
+- Failed logins are rate-limited (10 failed tries per 15 minutes per IP). Successful logins are not counted.
 - Every input is validated on the server with zod. Unknown fields are rejected, so an admin can't sneak `role: "admin"` into a new employee.
 - Search text is escaped before it goes into a database regex.
 - Responses use `Cache-Control: no-store`.
