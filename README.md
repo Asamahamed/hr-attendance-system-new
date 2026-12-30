@@ -48,6 +48,48 @@ The seed script creates these accounts plus about 4 weeks of sample attendance, 
 - Admin-only routes give `403` to employees.
 - Deactivated users can't log in, and their open sessions stop working at once.
 
+## Architecture
+Full diagrams (system, request flow, data model, login flow, access rules): open [`docs/architecture.html`](docs/architecture.html) in a browser.
+
+```mermaid
+flowchart LR
+  U[Admin / Employee<br/>browser] -- HTTPS --> F[Next.js frontend<br/>Vercel]
+  F -- "rewrite /api/*" --> B[Express REST API<br/>Render]
+  B -- Mongoose --> D[(MongoDB Atlas<br/>users · attendancesessions · counters)]
+  subgraph API [Inside the API]
+    direction TB
+    S[helmet · CORS · JSON · cookies] --> A[requireAuth] --> P[requirePasswordChanged] --> R[requireRole] --> V[validate zod] --> C[controller] --> SV[service] --> M[model]
+  end
+  B -.- API
+```
+
+```mermaid
+erDiagram
+  USER ||--o{ ATTENDANCE_SESSION : "has many"
+  USER {
+    ObjectId _id
+    string employeeId "unique EMP-0001"
+    string fullName
+    string email "unique"
+    string phone
+    string department
+    string designation
+    string role "admin | employee"
+    string passwordHash "bcrypt"
+    bool mustChangePassword
+    bool isActive
+    int tokenVersion
+  }
+  ATTENDANCE_SESSION {
+    ObjectId _id
+    ObjectId user "FK to USER"
+    date checkIn
+    date checkOut "null while working"
+    string workDate "YYYY-MM-DD Sri Lanka"
+    int durationMinutes
+  }
+```
+
 ## Project structure
 ```
 backend/

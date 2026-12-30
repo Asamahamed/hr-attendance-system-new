@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture · Mini HR &amp; Attendance System</title>
+<style>
+  :root { --ink:#14212b; --muted:#5b6b78; --line:#dde3e8; --bg:#f4f6f8; --teal:#0f766e; --teal-soft:#e6f4f2; --blue:#1d4ed8; --blue-soft:#e8eefc; --green:#15803d; --green-soft:#e8f6ec; --amber:#b45309; --amber-soft:#fdf3e3; --red:#b91c1c; --red-soft:#fdecea; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.55 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  .wrap { max-width:1120px; margin:0 auto; padding:32px 20px 60px; }
+  h1 { font-size:1.9rem; margin:0 0 4px; } h2 { font-size:1.25rem; margin:0 0 6px; } h3 { font-size:1rem; margin:0 0 6px; }
+  p { margin:0 0 10px; } .muted { color:var(--muted); }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:22px; margin:18px 0; box-shadow:0 1px 2px rgba(0,0,0,.04); }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .chip { padding:4px 12px; border-radius:999px; font-size:.85rem; font-weight:600; background:var(--teal-soft); color:#0b5e58; }
+  .num { display:inline-grid; place-items:center; width:26px; height:26px; border-radius:50%; background:var(--teal); color:#fff; font-size:.8rem; font-weight:800; margin-right:8px; vertical-align:2px; }
+  svg { width:100%; height:auto; display:block; }
+  svg text { font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; }
+  .scroll { overflow-x:auto; } .scroll svg { min-width:860px; }
+  /* pipeline */
+  .pipe { display:flex; flex-wrap:wrap; gap:8px; align-items:stretch; margin-top:12px; }
+  .step { flex:1 1 132px; min-width:0; border:1px solid var(--line); border-radius:12px; padding:12px; background:#fafcfc; position:relative; }
+  .step b, .step code, .step small { overflow-wrap:anywhere; } .step b { display:block; font-size:.92rem; } .step code { font-size:.78rem; color:var(--teal); } .step small { display:block; color:var(--muted); font-size:.82rem; margin-top:4px; }
+  .step.sec { background:var(--blue-soft); border-color:#c9d6f7; } .step.chk { background:var(--amber-soft); border-color:#f1d9b0; } .step.logic { background:var(--green-soft); border-color:#c7e8d1; } .step.db { background:var(--teal-soft); border-color:#bfe3de; }
+  .step.err { background:var(--red-soft); border-color:#f5c6c0; }
+  .arrow { align-self:center; color:var(--muted); font-weight:800; }
+  .legend { display:flex; flex-wrap:wrap; gap:14px; font-size:.82rem; color:var(--muted); margin-top:10px; }
+  .legend i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+  table { width:100%; border-collapse:collapse; font-size:.92rem; }
+  th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:#f8fafb; font-size:.78rem; text-transform:uppercase; letter-spacing:.03em; color:var(--muted); }
+  .yes { color:var(--green); font-weight:700; } .no { color:var(--red); font-weight:700; }
+  .grid2 { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; } .grid2 > * { min-width:0; } .pipe.col { flex-direction:column; } .pipe.col .step { flex:none; }
+  .tree { font:13px/1.6 ui-monospace,Consolas,monospace; background:#0f1b24; color:#d6e2ea; border-radius:12px; padding:16px 18px; overflow-x:auto; white-space:pre; }
+  .tree em { color:#7dd3c8; font-style:normal; }
+  ul.check { list-style:none; padding:0; margin:0; columns:2; column-gap:28px; }
+  ul.check li { padding:4px 0 4px 24px; position:relative; break-inside:avoid; }
+  ul.check li::before { content:'✓'; position:absolute; left:0; color:var(--green); font-weight:800; }
+  @media (max-width:760px) { .grid2 { grid-template-columns:minmax(0,1fr); } .step { flex-basis:100%; } ul.check { columns:1; } .arrow { display:none; } h1 { font-size:1.5rem; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Mini HR &amp; Attendance Management System</h1>
+  <p class="muted">How the system is built: the parts, how a request flows through them, the data model and the security rules.</p>
+  <div class="chips"><span class="chip">Next.js 16 · React 19</span><span class="chip">Node.js · Express 5 REST API</span><span class="chip">MongoDB Atlas · Mongoose</span><span class="chip">JWT (httpOnly cookie) · bcrypt</span><span class="chip">zod validation</span><span class="chip">Jest · Supertest</span><span class="chip">Vercel · Render</span></div>
+</header>
+
+<!-- 1. SYSTEM -->
+<section class="card">
+  <h2><span class="num">1</span>System architecture</h2>
+  <p class="muted">Three deployable parts. The browser only talks to the Next.js site, which forwards <code>/api/*</code> to the Express API, so the login cookie stays first-party.</p>
+  <div class="scroll">
+  <svg viewBox="0 0 1080 560" role="img" aria-label="System architecture diagram">
+    <defs>
+      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b78"/></marker>
+    </defs>
+    <!-- users -->
+    <rect x="10" y="40" width="190" height="440" rx="14" fill="#f8fafb" stroke="#dde3e8"/>
+    <text x="105" y="68" text-anchor="middle" font-size="15" font-weight="700" fill="#14212b">Users</text>
+    <rect x="30" y="92" width="150" height="110" rx="12" fill="#fff" stroke="#c9d6f7"/>
+    <text x="105" y="128" text-anchor="middle" font-size="26">🧑‍💼</text>
+    <text x="105" y="156" text-anchor="middle" font-size="14" font-weight="700" fill="#14212b">Administrator</text>
+    <text x="105" y="176" text-anchor="middle" font-size="11.5" fill="#5b6b78">laptop or phone</text>
+    <rect x="30" y="222" width="150" height="110" rx="12" fill="#fff" stroke="#c7e8d1"/>
+    <text x="105" y="258" text-anchor="middle" font-size="26">👷</text>
+    <text x="105" y="286" text-anchor="middle" font-size="14" font-weight="700" fill="#14212b">Employee</text>
+    <text x="105" y="306" text-anchor="middle" font-size="11.5" fill="#5b6b78">mostly phone</text>
+    <rect x="30" y="352" width="150" height="106" rx="12" fill="#fff" stroke="#dde3e8"/>
+    <text x="105" y="378" text-anchor="middle" font-size="13" font-weight="700" fill="#14212b">Web browser</text>
+    <text x="105" y="398" text-anchor="middle" font-size="11.5" fill="#5b6b78">holds the login cookie</text>
+    <text x="105" y="415" text-anchor="middle" font-size="11.5" fill="#5b6b78">httpOnly · SameSite=Lax</text>
+    <text x="105" y="432" text-anchor="middle" font-size="11.5" fill="#5b6b78">Secure (HTTPS)</text>
+
+    <!-- frontend -->
+    <rect x="250" y="40" width="230" height="440" rx="14" fill="#f3f6fe" stroke="#c9d6f7"/>
+    <text x="365" y="68" text-anchor="middle" font-size="15" font-weight="700" fill="#1d4ed8">Frontend · Vercel</text>
+    <text x="365" y="87" text-anchor="middle" font-size="12" fill="#5b6b78">Next.js 16 (React)</text>
+    <rect x="268" y="102" width="194" height="150" rx="10" fill="#fff" stroke="#c9d6f7"/>
+    <text x="282" y="124" font-size="12.5" font-weight="700" fill="#14212b">Pages</text>
+    <text x="282" y="145" font-size="11.5" fill="#5b6b78">/login · /change-password</text>
+    <text x="282" y="164" font-size="11.5" fill="#5b6b78">/attendance (employee)</text>
+    <text x="282" y="183" font-size="11.5" fill="#5b6b78">/admin (dashboard)</text>
+    <text x="282" y="202" font-size="11.5" fill="#5b6b78">/admin/employees (list, add,</text>
+    <text x="282" y="219" font-size="11.5" fill="#5b6b78">   profile, edit, deactivate)</text>
+    <text x="282" y="238" font-size="11.5" fill="#5b6b78">/admin/reports (month + CSV)</text>
+    <rect x="268" y="264" width="194" height="88" rx="10" fill="#fff" stroke="#c9d6f7"/>
+    <text x="282" y="286" font-size="12.5" font-weight="700" fill="#14212b">UI helpers</text>
+    <text x="282" y="306" font-size="11.5" fill="#5b6b78">AuthProvider (who am I?)</text>
+    <text x="282" y="324" font-size="11.5" fill="#5b6b78">Guard (role → redirect)</text>
+    <text x="282" y="342" font-size="11.5" fill="#5b6b78">api() fetch + error messages</text>
+    <rect x="268" y="364" width="194" height="96" rx="10" fill="#1d4ed8"/>
+    <text x="365" y="390" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">Rewrite /api/* → API</text>
+    <text x="365" y="410" text-anchor="middle" font-size="11.5" fill="#dbe4ff">next.config.mjs</text>
+    <text x="365" y="428" text-anchor="middle" font-size="11.5" fill="#dbe4ff">same-site cookie,</text>
+    <text x="365" y="445" text-anchor="middle" font-size="11.5" fill="#dbe4ff">no CORS problems</text>
+
+    <!-- backend -->
+    <rect x="530" y="40" width="300" height="440" rx="14" fill="#f2faf5" stroke="#c7e8d1"/>
+    <text x="680" y="68" text-anchor="middle" font-size="15" font-weight="700" fill="#15803d">Backend · Render</text>
+    <text x="680" y="87" text-anchor="middle" font-size="12" fill="#5b6b78">Node.js + Express 5 REST API</text>
+    <rect x="548" y="100" width="264" height="44" rx="9" fill="#e8eefc" stroke="#c9d6f7"/>
+    <text x="680" y="119" text-anchor="middle" font-size="12" font-weight="700" fill="#14212b">Security layer</text>
+    <text x="680" y="136" text-anchor="middle" font-size="11" fill="#5b6b78">helmet · CORS · JSON 20 KB · cookies · rate limit</text>
+    <rect x="548" y="152" width="264" height="58" rx="9" fill="#fdf3e3" stroke="#f1d9b0"/>
+    <text x="680" y="172" text-anchor="middle" font-size="12" font-weight="700" fill="#14212b">Middleware checks</text>
+    <text x="680" y="189" text-anchor="middle" font-size="11" fill="#5b6b78">requireAuth → requirePasswordChanged</text>
+    <text x="680" y="204" text-anchor="middle" font-size="11" fill="#5b6b78">→ requireRole → validate (zod)</text>
+    <rect x="548" y="218" width="264" height="58" rx="9" fill="#fff" stroke="#c7e8d1"/>
+    <text x="680" y="238" text-anchor="middle" font-size="12" font-weight="700" fill="#14212b">Controllers</text>
+    <text x="680" y="255" text-anchor="middle" font-size="11" fill="#5b6b78">auth · employees · attendance</text>
+    <text x="680" y="270" text-anchor="middle" font-size="11" fill="#5b6b78">reports · dashboard</text>
+    <rect x="548" y="284" width="264" height="58" rx="9" fill="#fff" stroke="#c7e8d1"/>
+    <text x="680" y="304" text-anchor="middle" font-size="12" font-weight="700" fill="#14212b">Services (business rules)</text>
+    <text x="680" y="321" text-anchor="middle" font-size="11" fill="#5b6b78">check-in / check-out · today</text>
+    <text x="680" y="336" text-anchor="middle" font-size="11" fill="#5b6b78">month report · Sri Lanka time</text>
+    <rect x="548" y="350" width="264" height="44" rx="9" fill="#e6f4f2" stroke="#bfe3de"/>
+    <text x="680" y="369" text-anchor="middle" font-size="12" font-weight="700" fill="#14212b">Mongoose models</text>
+    <text x="680" y="386" text-anchor="middle" font-size="11" fill="#5b6b78">User · AttendanceSession · Counter</text>
+    <rect x="548" y="402" width="264" height="60" rx="9" fill="#fdecea" stroke="#f5c6c0"/>
+    <text x="680" y="423" text-anchor="middle" font-size="12" font-weight="700" fill="#14212b">Error handler</text>
+    <text x="680" y="440" text-anchor="middle" font-size="11" fill="#5b6b78">every error → { error: { code, message } }</text>
+    <text x="680" y="455" text-anchor="middle" font-size="11" fill="#5b6b78">400 · 401 · 403 · 404 · 409 · 429 · 500</text>
+
+    <!-- database -->
+    <rect x="880" y="40" width="190" height="440" rx="14" fill="#eef8f6" stroke="#bfe3de"/>
+    <text x="975" y="68" text-anchor="middle" font-size="15" font-weight="700" fill="#0f766e">MongoDB Atlas</text>
+    <text x="975" y="87" text-anchor="middle" font-size="12" fill="#5b6b78">free M0 cluster</text>
+    <g font-size="11.5">
+      <rect x="898" y="104" width="154" height="92" rx="10" fill="#fff" stroke="#bfe3de"/>
+      <text x="912" y="126" font-weight="700" font-size="12.5" fill="#14212b">users</text>
+      <text x="912" y="146" fill="#5b6b78">admins + employees</text>
+      <text x="912" y="164" fill="#5b6b78">unique: email, employeeId</text>
+      <text x="912" y="182" fill="#5b6b78">bcrypt passwordHash</text>
+      <rect x="898" y="208" width="154" height="110" rx="10" fill="#fff" stroke="#bfe3de"/>
+      <text x="912" y="230" font-weight="700" font-size="12.5" fill="#14212b">attendancesessions</text>
+      <text x="912" y="250" fill="#5b6b78">1 document = 1 session</text>
+      <text x="912" y="268" fill="#5b6b78">index: user + workDate</text>
+      <text x="912" y="286" fill="#5b6b78">unique: 1 open session</text>
+      <text x="912" y="304" fill="#5b6b78">   per user</text>
+      <rect x="898" y="330" width="154" height="66" rx="10" fill="#fff" stroke="#bfe3de"/>
+      <text x="912" y="352" font-weight="700" font-size="12.5" fill="#14212b">counters</text>
+      <text x="912" y="372" fill="#5b6b78">next EMP-0001 number</text>
+      <text x="912" y="388" fill="#5b6b78">(atomic $inc)</text>
+    </g>
+
+    <!-- arrows -->
+    <line x1="200" y1="260" x2="248" y2="260" stroke="#5b6b78" stroke-width="2" marker-end="url(#ar)"/>
+    <text x="224" y="250" text-anchor="middle" font-size="10.5" fill="#5b6b78">HTTPS</text>
+    <line x1="462" y1="412" x2="528" y2="300" stroke="#1d4ed8" stroke-width="2.2" marker-end="url(#ar)"/>
+    <text x="508" y="372" text-anchor="middle" font-size="10.5" fill="#1d4ed8">/api/*</text>
+    <line x1="830" y1="260" x2="878" y2="260" stroke="#5b6b78" stroke-width="2" marker-end="url(#ar)"/>
+    <text x="854" y="250" text-anchor="middle" font-size="10.5" fill="#5b6b78">TLS</text>
+
+    <!-- bottom strip -->
+    <rect x="10" y="500" width="1060" height="50" rx="12" fill="#0f1b24"/>
+    <text x="30" y="530" font-size="12.5" fill="#d6e2ea"><tspan font-weight="700" fill="#7dd3c8">GitHub</tspan> repo → auto-deploy to Vercel + Render   ·   <tspan font-weight="700" fill="#7dd3c8">Tests:</tspan> Jest + Supertest + in-memory MongoDB (18 tests)   ·   <tspan font-weight="700" fill="#7dd3c8">Secrets:</tspan> only in environment variables</text>
+  </svg>
+  </div>
+</section>
+
+<!-- 2. REQUEST PIPELINE -->
+<section class="card">
+  <h2><span class="num">2</span>Inside the API: one request, step by step</h2>
+  <p class="muted">Example: an employee taps <b>Check in</b>, which sends <code>POST /api/attendance/check-in</code>. Each step can stop the request with a clear error.</p>
+  <div class="pipe">
+    <div class="step sec"><b>Security layer</b><code>app.js</code><small>helmet headers, CORS (only our site), JSON size limit, read cookie</small></div><span class="arrow">→</span>
+    <div class="step chk"><b>requireAuth</b><code>middleware/auth.js</code><small>verify the JWT, load the user, check active + token version → else <b>401</b></small></div><span class="arrow">→</span>
+    <div class="step chk"><b>requirePasswordChanged</b><small>still on a temporary password → <b>403</b> PASSWORD_CHANGE_REQUIRED</small></div><span class="arrow">→</span>
+    <div class="step chk"><b>requireRole('employee')</b><small>admin tries it → <b>403</b></small></div><span class="arrow">→</span>
+    <div class="step logic"><b>Controller → Service</b><code>attendanceService.checkIn</code><small>uses <code>req.user._id</code>, server clock, open session? → <b>409</b></small></div><span class="arrow">→</span>
+    <div class="step db"><b>MongoDB</b><small>insert session; unique index refuses a 2nd open one</small></div>
+  </div>
+  <div class="pipe"><div class="step err"><b>Error handler</b><code>middleware/error.js</code><small>catches anything thrown above and replies with <code>{ "error": { "code": "ALREADY_CHECKED_IN", "message": "You are already checked in. Please check out first." } }</code></small></div></div>
+  <div class="legend"><span><i style="background:#e8eefc"></i>security</span><span><i style="background:#fdf3e3"></i>access checks</span><span><i style="background:#e8f6ec"></i>business logic</span><span><i style="background:#e6f4f2"></i>database</span><span><i style="background:#fdecea"></i>errors</span></div>
+</section>
+
+<!-- 3. DATA MODEL -->
+<section class="card">
+  <h2><span class="num">3</span>Data model</h2>
+  <p class="muted">One user has many attendance sessions. A day can hold many sessions (morning + evening), and each one is its own document.</p>
+  <div class="scroll">
+  <svg viewBox="0 0 1000 330" role="img" aria-label="Data model diagram">
+    <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0f766e"/></marker></defs>
+    <g font-size="12.5">
+      <rect x="20" y="20" width="330" height="290" rx="12" fill="#fff" stroke="#0f766e" stroke-width="1.5"/>
+      <rect x="20" y="20" width="330" height="40" rx="12" fill="#0f766e"/><rect x="20" y="44" width="330" height="16" fill="#0f766e"/>
+      <text x="38" y="46" font-size="15" font-weight="700" fill="#fff">User</text><text x="332" y="46" text-anchor="end" font-size="11.5" fill="#cdeee9">collection: users</text>
+      <text x="38" y="86" fill="#14212b"><tspan font-weight="700">_id</tspan>  ObjectId  · PK</text>
+      <text x="38" y="108" fill="#14212b"><tspan font-weight="700">employeeId</tspan>  "EMP-0001"  · unique</text>
+      <text x="38" y="130" fill="#14212b"><tspan font-weight="700">fullName</tspan>, <tspan font-weight="700">phone</tspan>, <tspan font-weight="700">department</tspan>, <tspan font-weight="700">designation</tspan></text>
+      <text x="38" y="152" fill="#14212b"><tspan font-weight="700">email</tspan>  lowercase · unique (login)</text>
+      <text x="38" y="174" fill="#14212b"><tspan font-weight="700">role</tspan>  "admin" | "employee"</text>
+      <text x="38" y="196" fill="#14212b"><tspan font-weight="700">passwordHash</tspan>  bcrypt · never returned</text>
+      <text x="38" y="218" fill="#14212b"><tspan font-weight="700">mustChangePassword</tspan>  true = temporary</text>
+      <text x="38" y="240" fill="#14212b"><tspan font-weight="700">isActive</tspan>  false = deactivated (no delete)</text>
+      <text x="38" y="262" fill="#14212b"><tspan font-weight="700">tokenVersion</tspan>  +1 logs out old tokens</text>
+      <text x="38" y="284" fill="#5b6b78">createdAt, updatedAt</text>
+
+      <rect x="560" y="20" width="420" height="200" rx="12" fill="#fff" stroke="#0f766e" stroke-width="1.5"/>
+      <rect x="560" y="20" width="420" height="40" rx="12" fill="#0f766e"/><rect x="560" y="44" width="420" height="16" fill="#0f766e"/>
+      <text x="578" y="46" font-size="15" font-weight="700" fill="#fff">AttendanceSession</text><text x="962" y="46" text-anchor="end" font-size="11.5" fill="#cdeee9">collection: attendancesessions</text>
+      <text x="578" y="86" fill="#14212b"><tspan font-weight="700">_id</tspan>  ObjectId · PK</text>
+      <text x="578" y="108" fill="#14212b"><tspan font-weight="700">user</tspan>  ObjectId → User._id  · FK</text>
+      <text x="578" y="130" fill="#14212b"><tspan font-weight="700">checkIn</tspan>  Date (server clock)</text>
+      <text x="578" y="152" fill="#14212b"><tspan font-weight="700">checkOut</tspan>  Date | null (null = still working)</text>
+      <text x="578" y="174" fill="#14212b"><tspan font-weight="700">workDate</tspan>  "2027-01-04" (Sri Lanka date of check-in)</text>
+      <text x="578" y="196" fill="#14212b"><tspan font-weight="700">durationMinutes</tspan>  set at check-out</text>
+
+      <rect x="560" y="236" width="420" height="74" rx="12" fill="#fdf3e3" stroke="#f1d9b0"/>
+      <text x="578" y="258" font-weight="700" fill="#14212b">Indexes</text>
+      <text x="578" y="278" fill="#14212b">{ user, workDate, checkIn }: fast "today" and month reports</text>
+      <text x="578" y="298" fill="#14212b">{ user } unique WHERE checkOut = null: one open session max</text>
+    </g>
+    <line x1="350" y1="120" x2="556" y2="110" stroke="#0f766e" stroke-width="2" marker-end="url(#ar2)"/>
+    <text x="366" y="108" font-size="14" font-weight="800" fill="#0f766e">1</text>
+    <text x="536" y="98" font-size="14" font-weight="800" fill="#0f766e">*</text>
+    <text x="453" y="138" text-anchor="middle" font-size="11.5" fill="#5b6b78">has many sessions</text>
+    <rect x="380" y="250" width="150" height="60" rx="10" fill="#fff" stroke="#dde3e8"/>
+    <text x="455" y="274" text-anchor="middle" font-size="12.5" font-weight="700" fill="#14212b">Counter</text>
+    <text x="455" y="294" text-anchor="middle" font-size="11.5" fill="#5b6b78">{ _id: "employeeId", seq }</text>
+  </svg>
+  </div>
+</section>
+
+<!-- 4. FLOWS -->
+<section class="grid2">
+  <div class="card" style="margin:0">
+    <h2><span class="num">4</span>Account and first login</h2>
+    <div class="pipe col">
+      <div class="step logic"><b>1. Admin adds employee</b><small>server makes EMP-xxxx + a random 10-character temporary password; stores only the bcrypt hash</small></div>
+      <div class="step"><b>2. Admin gives the password</b><small>shown once on screen, with a Copy button</small></div>
+      <div class="step chk"><b>3. Employee logs in</b><small>cookie set, but <code>mustChangePassword = true</code>, so every other API answers 403</small></div>
+      <div class="step logic"><b>4. Sets own password</b><small>8+ characters, letter + number, not the same as the old one; tokenVersion +1, fresh cookie</small></div>
+      <div class="step db"><b>5. Normal use</b><small>attendance page opens</small></div>
+    </div>
+  </div>
+  <div class="card" style="margin:0">
+    <h2><span class="num">5</span>Attendance rules</h2>
+    <div class="pipe col">
+      <div class="step logic"><b>Check in</b><small>allowed only with no open session. Time = server clock, workDate = Sri Lanka date</small></div>
+      <div class="step logic"><b>Check out</b><small>one atomic update: finds the open session, sets checkOut + minutes. None open → 409</small></div>
+      <div class="step chk"><b>Two taps at the same moment?</b><small>both pass the code check, but the unique index lets only one insert succeed. Tested with 4 parallel requests → 1 session</small></div>
+      <div class="step"><b>Many sessions a day</b><small>morning 08:30–12:30 + afternoon 13:30–17:30 = 2 documents; the day total is their sum</small></div>
+      <div class="step db"><b>Month report</b><small>sessions with workDate in the month → grouped by day → day totals → month total (+ CSV)</small></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. ACCESS -->
+<section class="card">
+  <h2><span class="num">6</span>Who can do what (checked on the server)</h2>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Action</th><th>API</th><th>Admin</th><th>Employee</th><th>Not logged in</th></tr></thead>
+    <tbody>
+      <tr><td>Log in / log out</td><td><code>POST /auth/login</code>, <code>/auth/logout</code></td><td class="yes">yes</td><td class="yes">yes</td><td class="yes">yes</td></tr>
+      <tr><td>Change own password</td><td><code>POST /auth/change-password</code></td><td class="yes">yes</td><td class="yes">yes</td><td class="no">401</td></tr>
+      <tr><td>List, search, add, edit, deactivate employees</td><td><code>/employees…</code></td><td class="yes">yes</td><td class="no">403</td><td class="no">401</td></tr>
+      <tr><td>Monthly report + CSV, dashboard</td><td><code>/reports/attendance</code>, <code>/dashboard/summary</code></td><td class="yes">yes</td><td class="no">403</td><td class="no">401</td></tr>
+      <tr><td>Check in / check out</td><td><code>POST /attendance/check-in</code>, <code>/check-out</code></td><td class="no">403</td><td class="yes">own only</td><td class="no">401</td></tr>
+      <tr><td>Today + history</td><td><code>GET /attendance/today</code>, <code>/history</code></td><td class="no">403</td><td class="yes">own only</td><td class="no">401</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="muted" style="margin-top:10px">"Own only": the server takes the user from the login cookie, never from an id in the request, so one employee can't read another's data. A user on a temporary password gets 403 everywhere except the password change.</p>
+</section>
+
+<!-- 7. FOLDERS -->
+<section class="grid2">
+  <div class="card" style="margin:0">
+    <h2><span class="num">7</span>Code layout</h2>
+<div class="tree"><em>backend/</em>
+  src/app.js            security + routes + errors
+  src/server.js         connect DB, start server
+  src/routes/index.js   all endpoints + who may call
+  src/middleware/       auth · validate · error
+  src/validators/       zod rules (one file)
+  src/controllers/      auth · employee · attendance · report
+  src/services/         attendance business rules
+  src/models/           User · AttendanceSession · Counter
+  src/utils/            time (Asia/Colombo) · password · csv
+  scripts/seed.js       demo accounts + 4 weeks of data
+  tests/api.test.js     18 API tests
+<em>frontend/</em>
+  app/                  pages (login, attendance, admin/…)
+  components/           Guard · AppShell · forms · tables
+  lib/api.js            fetch helper + error messages
+  next.config.mjs       /api rewrite to the backend</div>
+  </div>
+  <div class="card" style="margin:0">
+    <h2><span class="num">8</span>Security checklist</h2>
+    <ul class="check" style="columns:1">
+      <li>bcrypt password hashes (cost 12); temporary passwords from a secure random source</li>
+      <li>JWT in an httpOnly, SameSite=Lax, Secure cookie (protects against XSS and CSRF)</li>
+      <li>User re-checked on every request: deactivation and password change take effect at once</li>
+      <li>Forced password change before any other action</li>
+      <li>Role checks on every protected route</li>
+      <li>zod validation of every body and query; unknown fields refused</li>
+      <li>Same message for a wrong email or a wrong password; login rate limit 10 per 15 minutes</li>
+      <li>Search text escaped before the database regex</li>
+      <li>helmet headers, CORS allow-list, no-store caching, 20 KB body limit</li>
+      <li>Secrets only in environment variables; <code>.env</code> is never committed</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 9. FEATURES -->
+<section class="card">
+  <h2><span class="num">9</span>Assignment checklist</h2>
+  <ul class="check">
+    <li>Secure login for admins and employees</li>
+    <li>Only the admin creates accounts, with a generated temporary password</li>
+    <li>Forced password change at first login</li>
+    <li>Logout, plus pages and APIs protected by role</li>
+    <li>Add, view, edit, deactivate (and reactivate) employees</li>
+    <li>Employee list with search by name</li>
+    <li>Profile: ID, name, email, phone, department, designation</li>
+    <li>Check in / check out with server timestamps</li>
+    <li>Today's activity and history by month</li>
+    <li>Multiple sessions per day</li>
+    <li>No double check-in, no check-out without check-in</li>
+    <li>Report: employee + month → daily sessions, day totals, month total</li>
+    <li>Server-side validation with clear error messages</li>
+    <li>Responsive layout (desktop, tablet, phone)</li>
+    <li>Bonus: dashboard cards, CSV export, password reset</li>
+    <li>README, tests, meaningful commits</li>
+  </ul>
+</section>
+
+</div>
+</body>
+</html>
