@@ -18,6 +18,10 @@ describe('Authentication', () => {
   test('login sets an httpOnly cookie and never returns the password hash', async () => {
     const res = await request(app).post('/api/auth/login').send({ email: 'ADMIN@test.dev', password: 'Passw0rd!' });
     expect(res.status).toBe(200);
+    const cookie = res.headers['set-cookie'][0];
+    expect(cookie).toContain('Max-Age=604800');
+    const payload = JSON.parse(Buffer.from(cookie.split('.')[1], 'base64url').toString());
+    expect(payload.exp - payload.iat).toBe(604800);
     expect(res.headers['set-cookie'][0]).toMatch(/hr_token=.*HttpOnly/i);
     expect(res.body.user.passwordHash).toBeUndefined();
     expect(res.body.user.role).toBe('admin');

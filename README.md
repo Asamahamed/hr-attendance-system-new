@@ -1,5 +1,9 @@
 # Mini HR & Attendance Management System
 
+[Open the live WorkTrack demo](https://hr-attendance-system-new.vercel.app/)
+
+Use the test accounts below. Sessions expire after seven days. Please use fictional employee data only and log out when finished.
+
 A small web app where an **administrator** manages employee accounts and reviews attendance, and **employees** check in and check out to record their working hours.
 
 - **Frontend:** Next.js 16 (React 19), in `frontend/`
@@ -60,7 +64,7 @@ Full diagrams (system, request flow, data model, login flow, access rules): open
 ```mermaid
 flowchart LR
   U[Admin / Employee<br/>browser] -- HTTPS --> F[Next.js frontend<br/>Vercel]
-  F -- "rewrite /api/*" --> B[Express REST API<br/>Render]
+  F -- "rewrite /api/*" --> B[Express REST API<br/>Vercel]
   B -- Mongoose --> D[(MongoDB Atlas<br/>users · attendancesessions · counters)]
   subgraph API [Inside the API]
     direction TB
@@ -203,7 +207,6 @@ npm test
 |---|---|---|
 | `MONGODB_URI` | yes | MongoDB connection string |
 | `JWT_SECRET` | yes | long random string used to sign login tokens |
-| `JWT_EXPIRES_IN` | no | login length, default `8h` |
 | `CORS_ORIGINS` | no | allowed frontend URL(s), comma separated, default `http://localhost:3000` |
 | `PORT` | no | default `4000` |
 | `NODE_ENV` | no | `production` on the server (turns on secure cookies) |
@@ -213,9 +216,13 @@ npm test
 **frontend/.env.local**
 | Name | Required | Meaning |
 |---|---|---|
-| `API_URL` | yes | backend URL without `/api`, e.g. `http://localhost:4000` |
+| `API_URL` | Local or separate backend | backend URL without `/api`, e.g. `http://localhost:4000` |
 
-## Deployment (free plans)
+## Live deployment
+
+Vercel serves both applications from the repository root. The root vercel.json routes /api/* to Express and all other requests to Next.js. Set MONGODB_URI and JWT_SECRET in Production and leave API_URL unset. Allow the backend to connect in Atlas. Run the seed command once against an empty demo database. Running it again resets the sample accounts and attendance.
+
+## Alternative deployment with Render
 1. **MongoDB Atlas:**
    - create a free M0 cluster and a database user
    - allow network access from `0.0.0.0/0`

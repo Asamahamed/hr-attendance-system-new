@@ -10,11 +10,11 @@ export const cookieOptions = () => ({
   secure: config.isProduction, // HTTPS only in production
   sameSite: 'lax', // not sent on cross-site POSTs (protects against CSRF)
   path: '/',
-  maxAge: 8 * 60 * 60 * 1000, // 8 hours, same as the JWT
+  maxAge: config.sessionSeconds * 1000,
 });
 
 export const signToken = (user) =>
-  jwt.sign({ sub: user._id.toString(), role: user.role, tv: user.tokenVersion }, config.jwtSecret, { expiresIn: config.jwtExpiresIn });
+  jwt.sign({ sub: user._id.toString(), role: user.role, tv: user.tokenVersion }, config.jwtSecret, { expiresIn: config.sessionSeconds });
 
 /** Checks the login cookie and loads the user. Every request re-checks the database,
  *  so a deactivated user or an old token (after a password change) is refused at once. */

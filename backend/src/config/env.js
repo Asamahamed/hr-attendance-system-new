@@ -17,7 +17,7 @@ export const config = {
   port: Number(process.env.PORT) || 4000,
   mongoUri: nodeEnv === 'test' ? process.env.MONGODB_URI || '' : required('MONGODB_URI'),
   jwtSecret: nodeEnv === 'test' ? 'test-secret-only-for-jest' : required('JWT_SECRET'),
-  jwtExpiresIn: process.env.JWT_EXPIRES_IN || '8h',
+  sessionSeconds: 7 * 24 * 60 * 60,
   // Comma-separated list of frontend URLs allowed by CORS.
   corsOrigins: (process.env.CORS_ORIGINS || 'http://localhost:3000').split(',').map((s) => s.trim()).filter(Boolean),
   // Login attempts per IP in 15 minutes (brute-force protection).
