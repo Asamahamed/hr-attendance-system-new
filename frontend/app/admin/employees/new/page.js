@@ -4,8 +4,9 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import Guard from '@/components/Guard';
 import EmployeeForm from '@/components/EmployeeForm';
+import Icon from '@/components/icons';
 import TempPassword from '@/components/TempPassword';
-import { PageHead } from '@/components/ui';
+import { Avatar, PageHead } from '@/components/ui';
 import { api } from '@/lib/api';
 
 function NewEmployee() {
@@ -13,14 +14,16 @@ function NewEmployee() {
   const [created, setCreated] = useState(null);
 
   if (created) {
+    const e = created.employee;
     return (
       <>
-        <PageHead title="Employee added" sub={`${created.employee.fullName} · ${created.employee.employeeId}`} />
-        <div className="card">
-          <TempPassword email={created.employee.email} password={created.tempPassword} />
+        <PageHead title="Employee added" sub="Share the temporary password with the employee." />
+        <div className="card success-card">
+          <div className="success-head"><span className="success-ico"><Icon name="check" size={22} strokeWidth={3} /></span><Avatar name={e.fullName} size="lg" /><div><b>{e.fullName}</b><small>{e.employeeId} · {e.email}</small></div></div>
+          <TempPassword email={e.email} password={created.tempPassword} />
           <div className="form-actions">
-            <button className="btn btn-ghost" onClick={() => setCreated(null)}>Add another</button>
-            <Link className="btn btn-primary" href={`/admin/employees/${created.employee.id}`}>View profile</Link>
+            <button className="btn btn-ghost" onClick={() => setCreated(null)}><Icon name="plus" size={16} />Add another</button>
+            <Link className="btn btn-primary" href={`/admin/employees/${e.id}`}>View profile</Link>
           </div>
         </div>
       </>
@@ -28,8 +31,9 @@ function NewEmployee() {
   }
   return (
     <>
-      <PageHead title="Add employee" sub="A temporary password is generated automatically." />
-      <div className="card">
+      <Link href="/admin/employees" className="back"><Icon name="arrowLeft" size={16} />Employees</Link>
+      <PageHead title="Add employee" sub="An employee ID and a temporary password are created automatically." />
+      <div className="card form-card">
         <EmployeeForm submitLabel="Create account" onCancel={() => router.push('/admin/employees')} onSubmit={async (form) => setCreated(await api('/employees', { method: 'POST', body: form }))} />
       </div>
     </>

@@ -5,7 +5,7 @@ import { Empty } from './ui';
 /** Table of days: each day's sessions and the day total. Used by the employee history and the admin report. */
 export default function MonthDays({ report }) {
   if (!report) return null;
-  if (!report.days.length) return <Empty>No attendance recorded for this month.</Empty>;
+  if (!report.days.length) return <Empty icon="calendar">No attendance recorded for this month.</Empty>;
   return (
     <div className="table-wrap">
       <table className="table days">
