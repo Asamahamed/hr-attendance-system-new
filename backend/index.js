@@ -10,7 +10,12 @@ app.use(async (req, res, next) => {
   try {
     connection ??= connectDB(config.mongoUri);
     await connection;
-  } catch {
+  } catch (error) {
+    // Never log the URI or driver message, which may contain credentials.
+    console.error('MongoDB connection failed', {
+      type: error.name,
+      code: error.code ?? error.cause?.code,
+    });
     connection = undefined;
     return res.status(503).json({ message: 'Database unavailable' });
   }
