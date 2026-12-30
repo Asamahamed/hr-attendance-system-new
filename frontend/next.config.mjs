@@ -7,6 +7,7 @@ const nextConfig = {
   poweredByHeader: false,
   turbopack: { root: import.meta.dirname }, // this folder is the project root
   async rewrites() {
+    if (process.env.VERCEL && !process.env.API_URL) return [];
     return [{ source: '/api/:path*', destination: `${API_URL}/api/:path*` }];
   },
 };
