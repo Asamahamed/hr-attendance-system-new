@@ -1,0 +1,13 @@
+node_modules/
+.env
+.env.local
+.next/
+out/
+coverage/
+*.log
+.DS_Store
+.vercel
+
+# private notes (kept on this PC only)
+HANDOVER.md
+EXPLAIN.md
